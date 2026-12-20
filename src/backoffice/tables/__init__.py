@@ -1,6 +1,6 @@
 """Explicit registry of application-owned Main Sequence MetaTables."""
 
-from .base import Base
+from .base import BACKOFFICE_NAMESPACE, Base
 from .cases import CaseTypeDocumentSetRecord, CaseTypeRecord
 from .documents import DocumentRecord, DocumentReviewRecord, DocumentRevisionRecord
 from .evidence import FieldEvidenceRecord, RawDocumentChunkRecord, RawDocumentRecord
@@ -20,7 +20,7 @@ from .requirements import (
 )
 from .reviewers import CaseReviewerRecord
 
-__all__ = ["Base", "metatable_models"]
+__all__ = ["BACKOFFICE_NAMESPACE", "Base", "metatable_models"]
 
 
 def metatable_models() -> tuple[type[Base], ...]:

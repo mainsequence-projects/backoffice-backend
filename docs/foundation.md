@@ -126,18 +126,20 @@ retain exact inputs even if assignment membership later changes.
 
 ## Dependency and guidance evidence
 
-The tested pair is `mainsequence[mcp]==9.0.29` and
-`mainsequence-metatable==0.1.49`. Exact transitive dependencies are in `uv.lock`.
-MetaTables `0.1.49` imports `ShareableObjectMixin`, absent from SDK `9.0.30`;
-dependency resolution alone does not establish import compatibility. Upgrade the
-pair together and rerun tests before changing these pins.
+The tested pair is `mainsequence[mcp]==9.0.53` and
+`mainsequence-metatable==0.1.93`. Exact transitive dependencies are in `uv.lock`.
+The MetaTables API 0.1.93 gives a table `namespaces` and refuses the single
+`namespace` that clients before 0.1.93 send (422 `extra_forbidden`), so the
+migration Job needs this client. Dependency resolution alone does not establish
+import compatibility. Upgrade the pair together and rerun tests before changing
+these pins.
 
 The current implementation passes 79 backend tests. Real local API verification
 also passes with MetaTables 0.1.48, including source uploads, exact-revision
 acceptance, completed reconciliation and subsequent stale detection. See the
 [API verification record](api.md#setup-deployment-and-verification) for scope.
 
-The dependency and copied client skills are now pinned to 0.1.49. Fresh automatic
+The dependency and copied client skills are now pinned to 0.1.93. Fresh automatic
 namespace creation and repeated registration were verified with that release; see
 [namespace workflow](namespace-workflow.md). Historical business API verification
 above used 0.1.48. The skill bundle is refreshed with the supported
@@ -191,10 +193,10 @@ Before that deployment milestone:
 
 1. Discover the selected Environment's MetaTables runtime and check existing
    `backoffice` bindings before claiming the namespace or publishing definitions.
-2. The first migration creates an absent namespace and grants the migration Job
-   `editor`. A person who manages the Job then grants row-writing workloads
-   `data_writer` and grants themselves or a Team `owner`. If the namespace already
-   exists, its owner must grant the Job `editor`. A Team is optional.
+2. The first migration creates an absent namespace, which belongs to the
+   repository's branch. The provider's `branch_access` gives every workload of the
+   branch `editor` on it after each finalization; nobody grants a workload a role
+   or adds it to a Team. A person or a people-only Team holds `owner`.
 3. Declare platform `reader` access to the MetaTables branch on consuming resources.
 4. Validate the workflow against the branch's current template. The installed
    guidance uses workflow API `3.0.0`: prepare the candidate image, run migration,

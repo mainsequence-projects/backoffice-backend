@@ -4,7 +4,7 @@ The application uses one MetaTables namespace, `backoffice`. All eighteen busine
 tables and the provider's Alembic registry explicitly declare it. The physical
 `backoffice__*` names and `backoffice__alembic_version` remain stable.
 
-This procedure follows the installed MetaTables 0.1.49
+This procedure follows the installed MetaTables 0.1.93
 [migration skill](../.agents/skills/metatables/metatables-migrations/SKILL.md) and its
 [deployment guide](../.agents/skills/metatables/metatables-migrations/references/docs/client/deploy-application-migrations.md).
 
@@ -23,70 +23,38 @@ and is recorded as the namespace's creating workload. No administrator or manual
 namespace creation is required for the normal first deployment. A namespace that
 already exists is never silently taken over or recreated.
 
-## Per-Environment access after resource creation
+## Per-Environment access
 
-The workflow creates workload Users before its execution steps. After the first
-migration creates the namespace, someone who manages the migration Job manages its
-namespace access. That person performs these actions in the target Environment:
+The namespace `backoffice` belongs to this repository's code repository branch,
+whose migration Job created it. The migration provider declares `branch_access`
+(`BRANCH_ACCESS = {"backoffice": "editor"}` in `src.backoffice.migrations`, from the
+same `BACKOFFICE_NAMESPACE` the tables declare): after each finalization the
+migration Job gives every workload of the branch, the API and the Job itself,
+`editor` on `backoffice`, on their first request and in every Environment,
+recreated or renamed ones included.
 
-1. Grant the API workload `data_writer`, which permits row operations without
-   giving it schema or sharing authority.
-2. Grant themselves or an approved Team `owner`, so the namespace retains an owner
-   if the migration Job and its workload identity are later recreated.
-3. For an existing namespace, have its owner grant the migration Job `editor`
-   before retrying a refused migration.
+Nobody grants a workload User a role on `backoffice`, and no workload User joins a
+Team: a recreated Job or release gets a new User, and its branch does not change.
+People get their own roles directly or through a Team; a person or a people-only
+Team holds `owner`, so the namespace keeps a person who manages its access.
 
-Managing the creating Job gives permission-management authority; it does not give
-access to the namespace's data until a role is granted. A recreated Job has a new
-workload User, so a direct grant must be updated. An approved Team can hold roles
-and include workload Users to reduce repeated grants. A Team is optional.
-
-Use the namespace Access panel and find workloads by their Job or release name.
-Alternatively, use the public Python client from an authorized **human** session.
-First resolve the exact Job and API ResourceRelease in the intended Environment,
-then use their backend-returned `workload_user_uid`. A release UID, Job UID or
-business-person UID is not the workload's User UID.
-
-```python
-from mainsequence.client import User
-from metatables import Namespace
-
-# api_release and migration_job are the verified platform resources for this
-# deployment. Resolve them through the SDK using backend-returned public UIDs.
-api_user_uid = api_release.workload_user_uid
-migration_user_uid = migration_job.workload_user_uid
-if not api_user_uid or not migration_user_uid:
-    raise RuntimeError("The platform has not supplied both workload identities")
-
-namespace = next(n for n in Namespace.filter(search="backoffice") if n.name == "backoffice")
-namespace.grant_role(str(api_user_uid), "data_writer")
-namespace.grant_role(str(User.get_authenticated_user_details().uid), "owner")
-```
-
-For an approved owner Team, replace the human owner grant with
-`namespace.grant_role(team_uid, "owner", principal_kind="team")`. When the namespace
-already exists and the migration was refused, its owner grants
-`namespace.grant_role(str(migration_user_uid), "editor")` and reruns the deployment Job.
-Do not replace an existing stronger grant with a weaker one unnecessarily.
-
-These are operator actions after resolving the actual target resources, not Job
-code or automatic API startup behavior. MetaTables refuses role changes by
+Another repository's workloads get a role when an owner of `backoffice` grants
+their branch: `namespace.grant_role(<branch_uid>, "<role>", principal_kind="branch")`,
+once per Environment. These are operator actions from an authorized **human**
+session, not Job code or API startup behavior; MetaTables refuses role changes by
 workload identities. A fresh hosted client process must not call
 `configure_local_client()` or inherit a local `METATABLES_API_URL`; verify the
-hosted runtime and Environment before making a grant. No hosted grants have been
-applied by this dependency update, and no hosted migration has been run from a
-developer process.
+hosted runtime and Environment before making a grant.
 
-An API that lacks the role remains unable to read/write tables. After the correct
-grant, its next request succeeds without redeployment. Reviewer permission is a
-separate business configuration; a MetaTables grant does not make someone a
-Back Office reviewer.
+Reviewer permission is a separate business configuration; a MetaTables grant does
+not make someone a Back Office reviewer.
 
 ## Failure and recovery
 
 `namespace_access_required` means the namespace exists and the migration caller
-cannot create tables there. Use the error's caller UID and owner/manager details
-to obtain `editor`, then rerun the same Job. Preserve the namespace and physical
+cannot create tables there. The error names the caller's branch
+(`caller_branch_uid`); an owner of the namespace grants that branch `editor`, then
+the same Job is rerun. Preserve the namespace and physical
 table names. An older namespace from before namespace owners were implemented may
 need a one-time owner assignment by an Organization admin.
 
@@ -99,7 +67,8 @@ API supports this namespace lifecycle before deployment.
 
 ## Verification and skill refresh
 
-The offline suite verifies all 17 registration requests use `backoffice`, every
+The offline suite verifies every registration request uses `backoffice`, the
+provider declares `editor` on it for the branch, every
 consumer deployment depends on the migration Job, resources declare MetaTables
 reader access, migration failure prevents catalog publication, and the Job
 contains no namespace creation or role-grant calls. It also checks that the copied
@@ -111,6 +80,14 @@ namespace creation: the provider created `backoffice`, the human creator receive
 upgrade retained the same namespace identity and migration head `backoffice_0002`.
 This verifies the local registration lifecycle. Hosted workload grants and rollout
 are checked separately after the real resources exist.
+
+With MetaTables 0.1.93 (2026-12-20), a fresh isolated local runtime started by
+`scripts/local_metatables.py` applied `backoffice_0001` to `backoffice_0008` with 22 tables
+`active` under provider key `src.backoffice:backoffice` and none failed; a second upgrade
+migrated nothing. `publish_catalog()` then wrote the 53 authored records and a second
+publication succeeded unchanged. The 0.1.93 client moved `get_runtime_context` (now imported
+from `metatables`) and the local-launcher helpers (`metatables.local.connection`,
+`metatables.local.files`, `metatables.contracts.sdk`); the code uses the new locations.
 
 After changing the dependency, refresh its five project skills explicitly:
 
