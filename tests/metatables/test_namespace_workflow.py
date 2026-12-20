@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from scripts import migrate_backoffice
-from src.backoffice.migrations import BackofficeAlembicVersion, migration
+from src.backoffice.migrations import BRANCH_ACCESS, BackofficeAlembicVersion, migration
 from src.backoffice.services import application
 from src.backoffice.tables import metatable_models
 
@@ -31,8 +31,13 @@ def test_every_provider_table_and_registry_register_in_the_application_namespace
         )
     )
     assert len(requests) == 22
-    assert {request.namespace for request in requests} == {"backoffice"}
+    assert {tuple(request.namespaces) for request in requests} == {("backoffice",)}
     assert len({request.identifier for request in requests}) == 22
+
+
+def test_the_migration_declares_editor_on_the_application_namespace_for_the_branch():
+    assert BRANCH_ACCESS == {"backoffice": "editor"}
+    assert migration.branch_access == BRANCH_ACCESS
 
 
 def test_deployment_requires_migrations_before_direct_consumers_and_platform_reader_access():
@@ -120,3 +125,22 @@ def test_copied_metatables_skills_match_the_installed_client():
     assert sources.keys() == copied.keys()
     for relative, source in sources.items():
         assert source.read_bytes() == copied[relative].read_bytes(), str(relative)
+
+
+def test_governed_storage_and_local_launcher_use_the_installed_client(monkeypatch):
+    import metatables
+
+    from scripts import local_metatables
+    from src.backoffice.services.storage import Storage
+
+    assert callable(local_metatables.main)
+
+    class Resolved(Exception):
+        pass
+
+    def runtime_context():
+        raise Resolved
+
+    monkeypatch.setattr(metatables, "get_runtime_context", runtime_context)
+    with pytest.raises(Resolved):
+        Storage().execute(None)

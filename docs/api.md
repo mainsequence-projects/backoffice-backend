@@ -178,9 +178,9 @@ missing evidence. See [MCP query semantics](mcp.md) for the shared result contra
 
 ## Setup, deployment and verification
 
-The current dependency and copied skill bundle use MetaTables 0.1.49. The
+The current dependency and copied skill bundle use MetaTables 0.1.93. The
 [namespace workflow](namespace-workflow.md) records verified automatic creation,
-repeat migration behavior and the separate human workload grants.
+repeat migration behavior and the branch's declared access.
 
 The explicit local launcher migrates the verified local SQLite runtime and calls
 `publish_catalog()` before starting the API. The hosted migration Job does the
@@ -191,10 +191,11 @@ perform no migrations or catalog publication.
 `migrate-backoffice` Job, with `image → migrate → deploy_api` dependencies and
 MetaTables branch reader access. It was validated against the registered backend
 branch's current workflow API 3.0.0 template with no errors or warnings. Namespace
-roles follow the installed MetaTables guidance: first migration creates an absent
-namespace and gives the Job editor; its manager grants the API workload data_writer
-and an appropriate human/Team owner. Existing namespaces need an editor grant for
-the migration Job. Reviewer configuration is separate. No hosted migration is run
+roles follow the installed MetaTables guidance: the first migration creates an absent
+namespace, which belongs to the repository's branch, and the provider's
+`branch_access` gives every workload of the branch `editor` on it. Nobody grants a
+workload a role or adds it to a Team; a person or people-only Team holds `owner`.
+Reviewer configuration is separate. No hosted migration is run
 from a developer process.
 
 Validation includes 79 offline backend tests, physical migration up/down/repeat

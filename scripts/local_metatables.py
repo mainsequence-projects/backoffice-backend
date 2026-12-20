@@ -7,14 +7,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from metatables.api.app.development import run_worker
-from metatables.local_connection import (
+from metatables.contracts.sdk import require_sdk_capabilities
+from metatables.local.connection import (
     clear_development_client,
     publish_development_client,
     running_server,
     server_file,
 )
-from metatables.local_files import local_storage_root, process_lock
-from metatables.sdk_compat import require_sdk_capabilities
+from metatables.local.files import local_storage_root, process_lock
 
 from scripts.developer_session import configure_developer_session
 

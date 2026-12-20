@@ -7,6 +7,9 @@ from metatables import PlatformManagedMetaTable, sqlalchemy_naming_convention
 from sqlalchemy import DateTime, MetaData, Uuid
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+# The MetaTables namespace of every Back Office table, its version table included.
+BACKOFFICE_NAMESPACE = "backoffice"
+
 
 def info(label: str, description: str) -> dict[str, str]:
     return {"label": label, "description": description}
@@ -14,7 +17,7 @@ def info(label: str, description: str) -> dict[str, str]:
 
 class Base(PlatformManagedMetaTable, DeclarativeBase):
     metadata = MetaData(naming_convention=sqlalchemy_naming_convention())
-    __metatable_namespace__ = "backoffice"
+    __metatable_namespace__ = BACKOFFICE_NAMESPACE
 
 
 class Identified:

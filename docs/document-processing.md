@@ -121,8 +121,10 @@ API key nor STS material enters run state, API responses, logs or tool results.
 
 The deployment owner configures these grants in the intended Environment:
 
-- API and extraction Job: MetaTables `backoffice` namespace `data_writer` and the
-  existing MetaTables branch access. The migration Job needs namespace `editor`.
+- API, extraction Job and migration Job: `editor` on the MetaTables `backoffice`
+  namespace, which the migration provider declares for the branch
+  (`branch_access`), so nobody grants it; and the existing MetaTables branch
+  `reader` access.
 - API workload: bucket `contributor`, and `runner` on the extraction Job. The SDK
   requires Artifact ownership to grant the configured processor viewers after upload.
 - Extraction Job workload: bucket `contributor` for legacy-source copies, viewer on

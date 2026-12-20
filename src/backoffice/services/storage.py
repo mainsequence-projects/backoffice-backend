@@ -61,7 +61,7 @@ class Storage:
 
     def execute(self, statement, operation="select"):
         if self.context is None:
-            from metatables.runtime_context import get_runtime_context
+            from metatables import get_runtime_context
 
             self.context = get_runtime_context()
         # A runtime switch must fail admission, never split a request's writes
